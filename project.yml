@@ -1,0 +1,68 @@
+name: MesActions
+
+options:
+  # À changer : mets ton propre identifiant, par exemple com.noe
+  bundleIdPrefix: com.exemple
+  deploymentTarget:
+    iOS: "26.0"
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # À renseigner : ton Team ID Apple (Xcode > Réglages > Comptes). Un compte gratuit suffit pour ton iPhone.
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+
+packages:
+  CandleKit:
+    url: https://github.com/LalanaChami/CandleKit.git
+    from: 0.2.0
+
+targets:
+  MesActions:
+    type: application
+    platform: iOS
+    sources:
+      - App
+      - Shared
+    dependencies:
+      - package: CandleKit
+        product: CandleKit
+      - package: CandleKit
+        product: CandleKitCore
+      - package: CandleKit
+        product: CandleKitWidgets
+      - target: MesActionsWidgets
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Actions
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.exemple.mesactions
+
+  MesActionsWidgets:
+    type: app-extension
+    platform: iOS
+    sources:
+      - Widgets
+      - Shared
+    dependencies:
+      - package: CandleKit
+        product: CandleKitCore
+      - package: CandleKit
+        product: CandleKitWidgets
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Actions
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.exemple.mesactions.widgets

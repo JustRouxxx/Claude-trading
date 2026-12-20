@@ -1,0 +1,6 @@
+.DS_Store
+xcuserdata/
+DerivedData/
+.build/
+# Généré par XcodeGen à partir de project.yml
+*.xcodeproj
