@@ -1,256 +1,71 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>Mes actions suivies</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; manifest-src 'self'; font-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#05060a">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Actions">
-<meta name="theme-color" content="#000000">
+<meta name="apple-mobile-web-app-title" content="Trading">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
-<style>
-/* Plan : fond noir modifiable, cartes en verre, vert/rouge pour la hausse/baisse, police système iOS. */
-:root{
-  --ink:#fff; --ink2:rgba(255,255,255,.62); --ink3:rgba(255,255,255,.38);
-  --glass:rgba(255,255,255,.09); --glass-edge:rgba(255,255,255,.16);
-  --up:#30d158; --down:#ff453a; --accent:#0a84ff;
-  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Helvetica Neue",Arial,sans-serif;
-}
-*{box-sizing:border-box;margin:0}
-html,body{min-height:100%;overscroll-behavior-y:none}
-body{background:#000;color:var(--ink);font-family:var(--font);color-scheme:dark;-webkit-font-smoothing:antialiased;
-  background-size:cover;background-position:center;background-attachment:fixed}
-body::before{content:"";position:fixed;inset:0;background:rgba(0,0,0,var(--dim,0));pointer-events:none}
-@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-.app{position:relative;max-width:520px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px max(28px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:14px}
-.glass{background:var(--glass);border:1px solid var(--glass-edge);border-radius:28px;
-  -webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 30px rgba(0,0,0,.25)}
-</style>
-
-<style>
-.ticker{overflow:hidden;border-radius:999px;padding:11px 0;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
-.track{display:flex;width:max-content;animation:run 32s linear infinite}
-.track span{display:flex;gap:7px;align-items:baseline;padding:0 18px;font-size:14px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
-.track small{font-size:12px;font-weight:600}
-@keyframes run{from{transform:translateX(-50%)}to{transform:translateX(0)}}
-.up{color:var(--up)}.down{color:var(--down)}
-</style>
-
-<style>
-.head{padding:22px 22px 20px}
-.head h1{font-size:28px;font-weight:700;letter-spacing:-.02em;line-height:1.15}
-.head p{margin-top:6px;font-size:13px;color:var(--ink2)}
-</style>
-
-<style>
-.rows{display:flex;flex-direction:column;gap:12px}
-.row{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.3fr);gap:12px}
-.row>div{padding:16px}
-.name{font-size:17px;font-weight:700;letter-spacing:-.01em}
-.sym{font-size:12px;color:var(--ink3);font-weight:600;margin-top:1px}
-.px{margin-top:10px;font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
-.chg{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
-.news{margin-top:10px;font-size:12px;line-height:1.35;color:var(--ink2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.chart{display:flex;flex-direction:column;justify-content:space-between;gap:6px}
-.chart svg{width:100%;height:auto;display:block}
-.chart .cap{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums}
-.empty{padding:28px 22px;text-align:center;color:var(--ink2);font-size:14px}
-</style>
-
-<style>
-.bar{display:flex;justify-content:space-between;align-items:center}
-.fab{height:52px;min-width:52px;padding:0 20px;border-radius:999px;display:flex;align-items:center;justify-content:center;gap:8px;color:var(--ink);font:600 15px var(--font);cursor:pointer}
-.fab.round{width:52px;padding:0;font-size:30px;font-weight:300;line-height:1}
-.fab:focus-visible,.close:focus-visible,.sw:focus-visible,.pick:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.fab:active{transform:scale(.96)}
-.scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s}
-.scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-width:520px;margin:0 auto;padding:10px 20px max(24px,env(safe-area-inset-bottom));border-radius:34px 34px 0 0;display:none;transform:translateY(105%);transition:transform .32s cubic-bezier(.2,.8,.2,1);background:rgba(28,28,30,.72);max-height:82%;overflow:auto}
-.sheet.shown{display:block}
-.sheet.on{transform:none}
-.grab{width:38px;height:5px;border-radius:3px;background:var(--ink3);margin:0 auto 14px}
-.sheet h2{font-size:20px;font-weight:700;letter-spacing:-.01em}
-.sheet .sub{font-size:13px;color:var(--ink2);margin:4px 0 14px}
-.item{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid rgba(255,255,255,.08)}
-.item b{font-size:16px;font-weight:600}.item i{font-style:normal;font-size:12px;color:var(--ink3);margin-left:6px}
-.item>div{flex:1}
-.sw{width:51px;height:31px;border-radius:999px;border:0;background:rgba(120,120,128,.4);position:relative;cursor:pointer;transition:background .2s}
-.sw::after{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 5px rgba(0,0,0,.3);transition:transform .2s}
-.sw[aria-checked="true"]{background:var(--up)}
-.sw[aria-checked="true"]::after{transform:translateX(20px)}
-.swatches{display:flex;gap:12px;flex-wrap:wrap;margin:6px 0 16px}
-.dot{width:44px;height:44px;border-radius:50%;border:2px solid var(--glass-edge);cursor:pointer}
-.pick{display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 18px;border-radius:999px;background:rgba(255,255,255,.12);color:var(--ink);font:600 15px var(--font);border:0;cursor:pointer}
-.picks{display:flex;gap:10px;flex-wrap:wrap}
-.close{margin-top:16px;width:100%;height:50px;border-radius:999px;border:0;background:var(--accent);color:#fff;font:600 17px var(--font);cursor:pointer}
-input[type=file]{display:none}
-input[type=color]{position:absolute;opacity:0;width:44px;height:44px;cursor:pointer}
-</style>
-<style>
-.row{cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .2s}
-.row:active{transform:scale(.98)}
-.row:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:28px}
-.viewer{position:fixed;inset:0;z-index:20;display:none;background:rgba(12,12,14,.82);-webkit-backdrop-filter:blur(40px) saturate(180%);backdrop-filter:blur(40px) saturate(180%);overflow:hidden}
-.viewer.on{display:block}
-.land{position:absolute;top:0;left:0;transform-origin:0 0;display:flex;flex-direction:column;gap:10px}
-.vh{display:flex;align-items:flex-start;justify-content:space-between;gap:16px}
-.vh h2{font-size:26px;font-weight:700;letter-spacing:-.02em;line-height:1.1}
-.vp{display:flex;align-items:baseline;gap:10px;margin-top:6px;flex-wrap:wrap}
-.vp b{font-size:30px;font-weight:700;font-variant-numeric:tabular-nums}
-.vp span{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
-.vp small{font-size:12px;color:var(--ink3)}
-.vx{width:44px;height:44px;border-radius:50%;border:1px solid var(--glass-edge);background:rgba(255,255,255,.12);color:#fff;font:400 24px var(--font);cursor:pointer;display:grid;place-items:center;flex:none}
-.vx:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.plot{position:relative;flex:1;min-height:0;touch-action:none;margin-right:54px;cursor:crosshair}
-.plot svg{position:absolute;inset:0;width:100%;height:100%}
-.lab{position:absolute;left:100%;margin-left:8px;transform:translateY(-50%);font-size:11px;color:var(--ink3);font-variant-numeric:tabular-nums;white-space:nowrap}
-.rule{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,255,255,.3);display:none}
-.pdot{position:absolute;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;box-shadow:0 0 0 5px rgba(255,255,255,.14)}
-.xl{display:flex;justify-content:space-between;font-size:11px;color:var(--ink3);margin-right:54px}
-</style>
+<title>Trading Game</title>
+<link rel="stylesheet" href="css/app.css">
 </head>
 <body>
-<main class="app">
-  <section class="ticker glass" aria-label="Actions qui défilent"><div class="track" id="track"></div></section>
+<div id="bg"></div>
+<div id="app">
 
-  <section class="head glass">
-    <h1>Mes actions suivies</h1>
-    <p>Maquette avec des données d'exemple, fictives.</p>
+  <section class="screen on" id="s-markets"><div class="scroll" id="markets"></div></section>
+  <section class="screen" id="s-portfolio"><div class="scroll" id="portfolio"></div></section>
+  <section class="screen" id="s-settings"><div class="scroll" id="settings"></div></section>
+
+  <nav id="tabbar" class="glass" aria-label="Navigation">
+    <div class="pill" id="tabpill"></div>
+    <button data-tab="markets" class="on"><svg class="ico" viewBox="0 0 24 24"><path d="M3 17l5-6 4 4 8-9"/><path d="M15 6h5v5"/></svg>Marchés</button>
+    <button data-tab="portfolio"><svg class="ico" viewBox="0 0 24 24"><rect x="3" y="7" width="18" height="13" rx="3"/><path d="M8 7V5a2 2 0 012-2h4a2 2 0 012 2v2"/><path d="M3 13h18"/></svg>Portefeuille</button>
+    <button data-tab="settings"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.8-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1.1-1.5 1.7 1.7 0 00-1.8.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.8 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1.1 1.7 1.7 0 00-.3-1.8l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.8.3H9a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.8-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.8V9a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>Réglages</button>
+  </nav>
+
+  <section id="s-chart" hidden>
+    <header class="ch-head">
+      <button class="back press" id="ch-back" aria-label="Retour"><svg class="ico" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="ch-title"><div class="t1 num" id="ch-price"></div><div class="t2 num" id="ch-chg"></div></div>
+      <div class="ch-tools">
+        <button class="pillbtn glass" id="ch-tf" aria-label="Échelle de temps"></button>
+        <button class="pillbtn glass" id="ch-type" aria-label="Type de graphique"></button>
+        <button class="pillbtn glass" id="ch-draw" aria-label="Outils de dessin"><svg class="ico" viewBox="0 0 24 24"><path d="M4 20l4-1 11-11a2.1 2.1 0 00-3-3L5 16l-1 4z"/></svg></button>
+      </div>
+    </header>
+    <div class="ch-body">
+      <div id="chartbox"></div>
+      <canvas id="drawcv"></canvas>
+      <div class="legend-ov"><div id="lgov" style="display:flex;gap:5px;flex-wrap:wrap"></div><div id="ohlc"></div></div>
+      <button class="recenter glass press" id="ch-reset" aria-label="Recentrer"><svg class="ico" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/></svg></button>
+      <div class="drawbar glass" id="drawbar" hidden><span id="drawtxt"></span><button class="btn" id="drawstop" style="height:34px;padding:0 14px">Annuler</button></div>
+    </div>
+    <footer class="ch-foot">
+      <button class="fx" id="ch-fx" aria-label="Indicateurs">fx</button>
+      <button class="trade sell" id="ch-sell">Vendre</button>
+      <button class="trade buy" id="ch-buy">Acheter</button>
+    </footer>
   </section>
 
-  <section class="rows" id="rows" aria-label="Liste des actions"></section>
-
-  <div class="bar">
-    <button class="fab glass" id="bgBtn" type="button" aria-label="Changer le fond">Fond</button>
-    <button class="fab glass round" id="plusBtn" type="button" aria-label="Modifier la liste des actions">+</button>
-  </div>
-</main>
-
-<div class="scrim" id="scrim"></div>
-
-<div class='viewer' id='viewer' role='dialog' aria-modal='true' aria-label='Graphique en grand'><div class='land' id='land'><div class='vh'><div><h2 id='vName'></h2><div class='vp'><b id='vPx'></b><span id='vChg'></span><small id='vWhen'></small></div></div><button class='vx' id='vx' type='button' aria-label='Fermer'>×</button></div><div class='plot' id='plot'></div><div class='xl'><span>il y a 40 j</span><span>il y a 20 j</span><span>aujourd’hui</span></div></div></div>
-
-<div class="sheet glass" id="listSheet" role="dialog" aria-label="Modifier la liste" aria-hidden="true">
-  <div class="grab"></div>
-  <h2>Mes actions</h2>
-  <p class="sub">Active ou désactive pour modifier la liste.</p>
-  <div id="items"></div>
-  <button class="close" type="button" data-close>OK</button>
+  <div id="sheets"><div class="scrim" id="scrim"></div></div>
+  <div id="toasts" aria-live="polite"></div>
 </div>
 
-<div class="sheet glass" id="bgSheet" role="dialog" aria-label="Changer le fond" aria-hidden="true">
-  <div class="grab"></div>
-  <h2>Fond</h2>
-  <p class="sub">Choisis une couleur ou une de tes photos.</p>
-  <div class="swatches" id="swatches"></div>
-  <div class="picks">
-    <label class="pick" for="file">Choisir une photo</label>
-    <input type="file" id="file" accept="image/*">
-  </div>
-  <button class="close" type="button" data-close>OK</button>
-</div>
-
-<script>
-const STOCKS=[
- {s:'NVDA',n:'Nvidia',p:178.4,v:.024,a:'Nouvelles commandes de puces pour l’IA annoncées.'},
- {s:'GOOGL',n:'Google',p:301.2,v:.018,a:'Alphabet présente une mise à jour de son assistant IA.'},
- {s:'XAU',n:'Or',p:4210,v:.009,a:'L’or monte quand le dollar recule.'},
- {s:'AAPL',n:'Apple',p:271.5,v:.014,a:'Les ventes d’iPhone dépassent les attentes.'},
- {s:'TSLA',n:'Tesla',p:432.8,v:.035,a:'Tesla élargit sa gamme en Europe.'},
- {s:'MSFT',n:'Microsoft',p:478.9,v:.013,a:'Microsoft renforce son offre cloud et IA.'},
- {s:'AMZN',n:'Amazon',p:229.6,v:.016,a:'Amazon vise un record pour les fêtes.'},
- {s:'MC',n:'LVMH',p:612.3,v:.015,a:'Le luxe résiste malgré la prudence des clients.'}
-];
-const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
-function rng(seed){let a=0;for(const c of seed)a=(a*31+c.charCodeAt(0))>>>0;return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-STOCKS.forEach(o=>{const r=rng(o.s),d=[];let x=o.p*(0.9+r()*.1);for(let i=0;i<40;i++){x*=1+(r()-.47)*o.v*2;d.push(x)}d[39]=d[39];o.d=d;o.last=d[39];o.pct=(d[39]/d[0]-1)*100});
-const fmt=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
-const pct=n=>(n>=0?'+':'')+n.toFixed(2).replace('.',',')+' %';
-let list=store.get('list',['NVDA','GOOGL','XAU']);
-function spark(o){
-  const W=200,H=90,min=Math.min(...o.d),max=Math.max(...o.d),k=H-16;
-  const pts=o.d.map((v,i)=>[i/(o.d.length-1)*W,8+(1-(v-min)/(max-min))*k]);
-  const line=pts.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join('');
-  const col=o.pct>=0?'#30d158':'#ff453a',id='g'+o.s,e=pts[pts.length-1];
-  return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Courbe de ${o.n} sur 40 jours"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${col}" stop-opacity=".35"/><stop offset="1" stop-color="${col}" stop-opacity="0"/></linearGradient></defs>
-  <line x1="0" y1="${H-4}" x2="${W}" y2="${H-4}" stroke="rgba(255,255,255,.12)" stroke-width="1"/>
-  <path d="${line}L${W} ${H}L0 ${H}Z" fill="url(#${id})"/><path d="${line}" fill="none" stroke="${col}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="${e[0]-3}" cy="${e[1]}" r="4.5" fill="${col}"/></svg>`;
-}
-function render(){
-  const sel=list.map(s=>STOCKS.find(o=>o.s===s)).filter(Boolean);
-  const tk=sel.length?sel:STOCKS.slice(0,3);
-  const one=tk.map(o=>`<span>${o.n} <small>${fmt(o.last)}</small> <small class="${o.pct>=0?'up':'down'}">${o.pct>=0?'▲':'▼'} ${pct(o.pct)}</small></span>`).join('');
-  document.getElementById('track').innerHTML=one+one+one+one;
-  document.getElementById('rows').innerHTML=sel.length?sel.map(o=>`
-   <div class='row' role='button' tabindex='0' data-s='${o.s}' aria-label='Voir le graphique de ${o.n} en grand'><div class="glass"><div class="name">${o.n}</div><div class="sym">${o.s}</div>
-    <div class="px">${fmt(o.last)}</div><div class="chg ${o.pct>=0?'up':'down'}">${pct(o.pct)}</div><p class="news">${o.a}</p></div>
-    <div class="glass chart">${spark(o)}<div class="cap"><span>40 jours</span><span>${fmt(Math.min(...o.d))} – ${fmt(Math.max(...o.d))}</span></div></div></div>`).join(''):
-   '<div class="glass empty">Aucune action. Appuie sur + pour en ajouter.</div>';
-  document.getElementById('items').innerHTML=STOCKS.map(o=>`<div class="item"><div><b>${o.n}</b><i>${o.s}</i></div><button class="sw" type="button" role="switch" aria-checked="${list.includes(o.s)}" aria-label="${o.n}" data-s="${o.s}"></button></div>`).join('');
-}
-document.getElementById('items').addEventListener('click',e=>{const b=e.target.closest('.sw');if(!b)return;const s=b.dataset.s;list=list.includes(s)?list.filter(x=>x!==s):[...list,s];store.set('list',list);render()});
-const scrim=document.getElementById('scrim');let open=null;
-function show(id){open=document.getElementById(id);open.classList.add('shown');void open.offsetHeight;open.classList.add('on');open.setAttribute('aria-hidden','false');scrim.classList.add('on')}
-function hide(){if(!open)return;const el=open;el.classList.remove('on');el.setAttribute('aria-hidden','true');scrim.classList.remove('on');open=null;setTimeout(()=>{if(!el.classList.contains('on'))el.classList.remove('shown')},340)}
-document.getElementById('plusBtn').onclick=()=>show('listSheet');
-document.getElementById('bgBtn').onclick=()=>show('bgSheet');
-scrim.onclick=hide;document.querySelectorAll('[data-close]').forEach(b=>b.onclick=hide);
-addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
-/* fond modifiable */
-function applyBg(b){document.body.style.backgroundImage='';document.body.style.setProperty('--dim','0');
-  if(b.t==='img'){document.body.style.backgroundImage=`url(${b.v})`;document.body.style.setProperty('--dim','.25')}else{document.body.style.backgroundColor=b.v}}
-const COLORS=['#000000','#0b1730','#0c2a1e','#2a1233','#1c1c1e'];
-const sw=document.getElementById('swatches');
-sw.innerHTML=COLORS.map(c=>`<button class="dot" type="button" style="background:${c}" data-c="${c}" aria-label="Fond ${c}"></button>`).join('')+`<label class="dot" style="background:conic-gradient(#ff453a,#ffd60a,#30d158,#0a84ff,#bf5af2,#ff453a);position:relative" aria-label="Autre couleur"><input type="color" id="col" value="#000000"></label>`;
-function setBg(b){applyBg(b);store.set('bg',b)}
-sw.addEventListener('click',e=>{const d=e.target.closest('[data-c]');if(d)setBg({t:'c',v:d.dataset.c})});
-document.getElementById('col').addEventListener('input',e=>setBg({t:'c',v:e.target.value}));
-document.getElementById('file').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=Math.min(1,1200/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*m;c.height=im.height*m;c.getContext('2d').drawImage(im,0,0,c.width,c.height);setBg({t:'img',v:c.toDataURL('image/jpeg',.72)})};im.src=r.result};r.readAsDataURL(f)});
-applyBg(store.get('bg',{t:'c',v:'#000000'}));
-/* courbe en grand, en paysage */
-const V=document.getElementById('viewer'),LAND=document.getElementById('land'),PLOT=document.getElementById('plot');
-const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-let cur=null,down=false;
-const ins=r=>`inset(${r.top}px ${innerWidth-r.right}px ${innerHeight-r.bottom}px ${r.left}px round 28px)`;
-const FULL='inset(0px 0px 0px 0px round 0px)';
-function layout(){const w=innerWidth,h=innerHeight;
-  if(h>w){LAND.style.width=h+'px';LAND.style.height=w+'px';LAND.style.padding='22px 40px 22px 56px';LAND.style.transform=`translateX(${w}px) rotate(90deg)`}
-  else{LAND.style.width=w+'px';LAND.style.height=h+'px';LAND.style.padding='20px max(28px,env(safe-area-inset-right)) 20px max(28px,env(safe-area-inset-left))';LAND.style.transform='none'}}
-function big(o){const mn=Math.min(...o.d),mx=Math.max(...o.d),n=o.d.length,Y=v=>8+(1-(v-mn)/(mx-mn))*84,X=i=>i/(n-1)*100,col=o.pct>=0?'#30d158':'#ff453a';
-  const line=o.d.map((v,i)=>(i?'L':'M')+X(i).toFixed(2)+' '+Y(v).toFixed(2)).join('');
-  const grid=[0,1,2,3].map(k=>{const v=mn+(mx-mn)*k/3;return{y:Y(v),v}});
-  return `<svg viewBox='0 0 100 100' preserveAspectRatio='none'><defs><linearGradient id='vg' x1='0' y1='0' x2='0' y2='1'><stop offset='0' stop-color='${col}' stop-opacity='.35'/><stop offset='1' stop-color='${col}' stop-opacity='0'/></linearGradient></defs>${grid.map(g=>`<line x1='0' x2='100' y1='${g.y}' y2='${g.y}' stroke='rgba(255,255,255,.1)' stroke-width='1' vector-effect='non-scaling-stroke'/>`).join('')}<path d='${line}L100 100L0 100Z' fill='url(#vg)'/><path d='${line}' fill='none' stroke='${col}' stroke-width='3' stroke-linecap='round' stroke-linejoin='round' vector-effect='non-scaling-stroke'/></svg>${grid.map(g=>`<span class='lab' style='top:${g.y}%'>${fmt(g.v)}</span>`).join('')}<div class='rule' id='rule'></div><div class='pdot' id='pdot' style='background:${col}'></div>`}
-function setPoint(i,scrub){const o=cur,n=o.d.length,mn=Math.min(...o.d),mx=Math.max(...o.d),v=o.d[i],p=(v/o.d[0]-1)*100,x=i/(n-1)*100,y=8+(1-(v-mn)/(mx-mn))*84;
-  document.getElementById('vPx').textContent=fmt(v);
-  const c=document.getElementById('vChg');c.textContent=pct(p);c.className=p>=0?'up':'down';
-  document.getElementById('vWhen').textContent=scrub&&i<n-1?`il y a ${n-1-i} j`:'aujourd’hui · sur 40 jours';
-  const d=document.getElementById('pdot'),r=document.getElementById('rule');d.style.left=x+'%';d.style.top=y+'%';r.style.left=x+'%';r.style.display=scrub?'block':'none'}
-function pick(e){const r=PLOT.getBoundingClientRect(),f=innerHeight>innerWidth?(e.clientY-r.top)/r.height:(e.clientX-r.left)/r.width;setPoint(Math.max(0,Math.min(cur.d.length-1,Math.round(f*(cur.d.length-1)))),true)}
-PLOT.addEventListener('pointerdown',e=>{down=true;PLOT.setPointerCapture(e.pointerId);pick(e)});
-PLOT.addEventListener('pointermove',e=>{if(down)pick(e)});
-for(const t of['pointerup','pointercancel'])PLOT.addEventListener(t,()=>{down=false;if(cur)setPoint(cur.d.length-1,false)});
-function openView(el){const o=STOCKS.find(x=>x.s===el.dataset.s);if(!o)return;cur=o;
-  document.getElementById('vName').textContent=o.n+' ('+o.s+')';PLOT.innerHTML=big(o);
-  V.classList.add('on');layout();setPoint(o.d.length-1,false);document.body.style.overflow='hidden';
-  V.animate([{clipPath:ins(el.getBoundingClientRect()),opacity:.3},{clipPath:FULL,opacity:1}],{duration:reduce?1:480,easing:'cubic-bezier(.2,.9,.25,1)'});
-  LAND.animate([{opacity:0},{opacity:1}],{duration:reduce?1:320,delay:reduce?0:140,fill:'backwards'});
-  document.getElementById('vx').focus({preventScroll:true})}
-function closeView(){if(!cur)return;const el=document.querySelector(`.row[data-s='${cur.s}']`);
-  const a=V.animate([{clipPath:FULL,opacity:1},{clipPath:el?ins(el.getBoundingClientRect()):FULL,opacity:0}],{duration:reduce?1:380,easing:'cubic-bezier(.4,0,.2,1)',fill:'forwards'});
-  a.onfinish=()=>{V.classList.remove('on');document.body.style.overflow='';cur=null;if(el)el.focus({preventScroll:true})}}
-const rowsEl=document.getElementById('rows');
-rowsEl.addEventListener('click',e=>{const r=e.target.closest('.row');if(r)openView(r)});
-rowsEl.addEventListener('keydown',e=>{if(e.key!=='Enter'&&e.key!==' ')return;const r=e.target.closest('.row');if(r){e.preventDefault();openView(r)}});
-document.getElementById('vx').onclick=closeView;
-addEventListener('keydown',e=>{if(e.key==='Escape')closeView()});
-addEventListener('resize',()=>{if(cur)layout()});
-render();
-</script>
+<script src="vendor/lightweight-charts.standalone.production.js"></script>
+<script src="js/data.js"></script>
+<script src="js/indicators.js"></script>
+<script src="js/portfolio.js"></script>
+<script src="js/charts.js"></script>
+<script src="js/draw.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
 </body>
 </html>

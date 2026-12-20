@@ -21,3 +21,14 @@ Les données sont fictives. Le code n'a pas été compilé : il a été écrit s
 5. Ouvre `MesActions.xcodeproj`, branche ton iPhone, choisis-le en haut, puis Run.
 
 Si Xcode affiche des erreurs, copie-les à Claude pour qu'il les corrige.
+
+---
+
+## Version web (dossier `docs/`)
+
+L'application utilisable sur iPhone sans Mac est dans `docs/` (publiée par GitHub Pages). Page : https://justrouxxx.github.io/Claude-trading/
+
+- Aucune dépendance installée au build : un seul composant tiers, **TradingView Lightweight Charts 5.4.0** (Apache-2.0), copié dans `docs/vendor/` (sha256 du fichier : `c46c8cf0ece6dbb2c827220ac3c4f530b839766b3f87ec604c6e4a4587f48cbd`).
+- Aucune connexion réseau, aucun suivi, aucune collecte : la politique CSP de `index.html` limite tout à `'self'`.
+- Toutes les données de marché sont **fictives** (simulateur local). Le portefeuille et les réglages restent dans le `localStorage` de ton téléphone.
+- L'ancienne maquette est conservée dans la branche `v1-maquette`.
